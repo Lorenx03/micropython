@@ -233,7 +233,15 @@ int main(int argc, char **argv) {
         pyexec_frozen_module("_boot.py", false);
         #endif
 
-        // Execute user scripts.
+        #ifndef MICROPY_HW_ENABLE_FS_BOOT
+        #define MICROPY_HW_ENABLE_FS_BOOT (1)
+        #endif
+        #ifndef MICROPY_HW_ENABLE_REPL
+        #define MICROPY_HW_ENABLE_REPL (1)
+        #endif
+
+        #if MICROPY_HW_ENABLE_FS_BOOT
+        // Execute user scripts from filesystem.
         int ret = pyexec_file_if_exists("boot.py");
 
         #if MICROPY_HW_ENABLE_USBDEV
@@ -249,7 +257,19 @@ int main(int argc, char **argv) {
                 goto soft_reset_exit;
             }
         }
+        #else
+        // Secure-boot / production mode: skip filesystem boot.py and main.py,
+        // execute frozen main.py embedded in the signed firmware binary instead.
+        #if MICROPY_HW_ENABLE_USBDEV
+        mp_usbd_init();
+        #endif
+        int ret = pyexec_frozen_module("main.py", false);
+        if (ret & PYEXEC_FORCED_EXIT) {
+            goto soft_reset_exit;
+        }
+        #endif
 
+        #if MICROPY_HW_ENABLE_REPL
         for (;;) {
             if (pyexec_mode_kind == PYEXEC_MODE_RAW_REPL) {
                 if (pyexec_raw_repl() != 0) {
@@ -261,6 +281,7 @@ int main(int argc, char **argv) {
                 }
             }
         }
+        #endif
 
     soft_reset_exit:
         mp_printf(MP_PYTHON_PRINTER, "MPY: soft reboot\n");
