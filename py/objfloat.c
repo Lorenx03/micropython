@@ -107,10 +107,17 @@ mp_int_t mp_float_hash(mp_float_t src) {
 }
 #endif
 
+#ifndef MICROPY_FLOAT_REPR_FMT
+#define MICROPY_FLOAT_REPR_FMT ('g')
+#endif
+#ifndef MICROPY_FLOAT_REPR_PREC
+#define MICROPY_FLOAT_REPR_PREC (MP_FLOAT_REPR_PREC)
+#endif
+
 static void float_print(const mp_print_t *print, mp_obj_t o_in, mp_print_kind_t kind) {
     (void)kind;
     mp_float_t o_val = mp_obj_float_get(o_in);
-    mp_print_float(print, o_val, 'g', PF_FLAG_ALWAYS_DECIMAL, '\0', -1, MP_FLOAT_REPR_PREC);
+    mp_print_float(print, o_val, MICROPY_FLOAT_REPR_FMT, PF_FLAG_ALWAYS_DECIMAL, '\0', -1, MICROPY_FLOAT_REPR_PREC);
 }
 
 static mp_obj_t float_make_new(const mp_obj_type_t *type_in, size_t n_args, size_t n_kw, const mp_obj_t *args) {
