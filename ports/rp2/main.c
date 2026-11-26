@@ -29,6 +29,7 @@
 #include "rp2_flash.h"
 #include "py/compile.h"
 #include "py/cstack.h"
+#include "py/objlist.h"
 #include "py/runtime.h"
 #include "py/gc.h"
 #include "py/mperrno.h"
@@ -73,6 +74,13 @@
 #if defined(PICO_PSRAM_CS_PIN) && defined(MICROPY_HW_PSRAM_CS_PIN) && (PICO_PSRAM_CS_PIN != MICROPY_HW_PSRAM_CS_PIN)
 #error "MICROPY_HW_PSRAM_CS_PIN does not match the board header's PICO_PSRAM_CS_PIN"
 #endif
+#endif
+
+#ifndef MICROPY_HW_ENABLE_FS_BOOT
+#define MICROPY_HW_ENABLE_FS_BOOT (1)
+#endif
+#ifndef MICROPY_HW_ENABLE_REPL
+#define MICROPY_HW_ENABLE_REPL (1)
 #endif
 
 extern uint8_t __StackTop, __StackBottom;
@@ -205,7 +213,15 @@ int main(int argc, char **argv) {
 
         // Initialise MicroPython runtime.
         mp_init();
+        #if MICROPY_HW_ENABLE_FS_BOOT
         mp_obj_list_append(mp_sys_path, MP_OBJ_NEW_QSTR(MP_QSTR__slash_lib));
+        #else
+        // Secure-boot / production mode: restrict imports exclusively to frozen
+        // modules embedded in the signed binary so writable littlefs files
+        // cannot shadow application code or the embedded command spec.
+        mp_obj_list_set_len(mp_sys_path, 0);
+        mp_obj_list_append(mp_sys_path, MP_OBJ_NEW_QSTR(MP_QSTR__dot_frozen));
+        #endif
 
         // Initialise sub-systems.
         readline_init0();
@@ -231,13 +247,6 @@ int main(int argc, char **argv) {
         pyexec_frozen_module("_boot_fat.py", false);
         #else
         pyexec_frozen_module("_boot.py", false);
-        #endif
-
-        #ifndef MICROPY_HW_ENABLE_FS_BOOT
-        #define MICROPY_HW_ENABLE_FS_BOOT (1)
-        #endif
-        #ifndef MICROPY_HW_ENABLE_REPL
-        #define MICROPY_HW_ENABLE_REPL (1)
         #endif
 
         #if MICROPY_HW_ENABLE_FS_BOOT
