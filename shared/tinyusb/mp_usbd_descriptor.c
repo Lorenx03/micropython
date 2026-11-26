@@ -40,7 +40,11 @@
 const tusb_desc_device_t mp_usbd_builtin_desc_dev = {
     .bLength = sizeof(tusb_desc_device_t),
     .bDescriptorType = TUSB_DESC_DEVICE,
+    #if MICROPY_HW_USB_RESET_INTERFACE && PICO_USB_RESET_SUPPORT_MS_OS_20_DESCRIPTOR
+    .bcdUSB = 0x0210,
+    #else
     .bcdUSB = 0x0200,
+    #endif
     .bDeviceClass = TUSB_CLASS_MISC,
     .bDeviceSubClass = MISC_SUBCLASS_COMMON,
     .bDeviceProtocol = MISC_PROTOCOL_IAD,
@@ -84,7 +88,14 @@ const uint8_t mp_usbd_builtin_desc_cfg[MP_USBD_BUILTIN_DESC_CFG_LEN] = {
     // Interface number, description string index, MAC address string index, EP notification address and size, EP data address (out, in), and size, max segment size, notification interval, network capabilities.
     TUD_CDC_NCM_DESCRIPTOR(USBD_ITF_NCM, USBD_STR_NCM, USBD_STR_NCM_MAC, USBD_NCM_EP_CMD, 64, USBD_NCM_EP_OUT, USBD_NCM_EP_IN, USBD_NCM_IN_OUT_MAX_SIZE, CFG_TUD_NET_MTU, 50, 0),
     #endif
+    #if MICROPY_HW_USB_RESET_INTERFACE
+    TUD_RPI_RESET_DESCRIPTOR(USBD_ITF_RPI_RESET, USBD_STR_RPI_RESET),
+    #endif
 };
+
+#if MICROPY_HW_USB_RESET_INTERFACE && PICO_USB_RESET_SUPPORT_MS_OS_20_DESCRIPTOR
+MP_STATIC_ASSERT(USBD_ITF_RPI_RESET == PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF);
+#endif
 
 const uint16_t *tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
     char serial_buf[MICROPY_HW_USB_DESC_STR_MAX + 1]; // Includes terminating NUL byte
@@ -142,6 +153,11 @@ const uint16_t *tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
             case USBD_STR_NCM_MAC:
                 mp_usbd_hex_str(serial_buf, (uint8_t *)tud_network_mac_address, sizeof(tud_network_mac_address));
                 desc_str = serial_buf;
+                break;
+            #endif
+            #if MICROPY_HW_USB_RESET_INTERFACE
+            case USBD_STR_RPI_RESET:
+                desc_str = MICROPY_HW_USB_RESET_INTERFACE_STRING;
                 break;
             #endif
             default:

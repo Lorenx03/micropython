@@ -41,6 +41,13 @@ void mp_usbd_task_callback(mp_sched_node_t *node) {
     mp_usbd_task();
 }
 
+#if MICROPY_HW_USB_RESET_INTERFACE
+usbd_class_driver_t const *usbd_app_driver_get_cb(uint8_t *driver_count) {
+    *driver_count = 1;
+    return &usb_reset_interface_driver;
+}
+#endif
+
 #endif // !MICROPY_HW_ENABLE_USB_RUNTIME_DEVICE
 
 // Schedule the TinyUSB task on demand, when there is a new USB device event

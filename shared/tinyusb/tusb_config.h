@@ -47,6 +47,16 @@
 #define MICROPY_HW_USB_CDC_INTERFACE_STRING "Board CDC"
 #endif
 
+#ifndef MICROPY_HW_USB_RESET_INTERFACE
+#define MICROPY_HW_USB_RESET_INTERFACE (0)
+#endif
+
+#if MICROPY_HW_USB_RESET_INTERFACE
+#ifndef MICROPY_HW_USB_RESET_INTERFACE_STRING
+#define MICROPY_HW_USB_RESET_INTERFACE_STRING "Reset"
+#endif
+#endif
+
 #ifndef MICROPY_HW_USB_MSC_INQUIRY_VENDOR_STRING
 #define MICROPY_HW_USB_MSC_INQUIRY_VENDOR_STRING "MicroPy"
 #endif
@@ -144,6 +154,9 @@ enum _USBD_STR {
     USBD_STR_NCM,
     USBD_STR_NCM_MAC,
     #endif
+    #if MICROPY_HW_USB_RESET_INTERFACE
+    USBD_STR_RPI_RESET,
+    #endif
     // One more than the highest built-in string index; runtime device string
     // indexes should start at or above this value to avoid collisions.
     USBD_STR_BUILTIN_MAX,
@@ -166,6 +179,9 @@ enum _USBD_ITF {
     #if CFG_TUD_NCM
     USBD_ITF_NCM,
     USBD_ITF_NCM_DATA,
+    #endif
+    #if MICROPY_HW_USB_RESET_INTERFACE
+    USBD_ITF_RPI_RESET,
     #endif
 };
 
@@ -201,7 +217,8 @@ enum _USBD_EP {
 #define USBD_ITF_BUILTIN_MAX ( \
     (CFG_TUD_CDC ? 2 : 0) + \
     (CFG_TUD_MSC ? 1 : 0) + \
-    (CFG_TUD_NCM ? 2 : 0))
+    (CFG_TUD_NCM ? 2 : 0) + \
+    (MICROPY_HW_USB_RESET_INTERFACE ? 1 : 0))
 
 // 1 plus the number of interfaces used by all enabled classes
 #define USBD_EP_BUILTIN_MAX ( \

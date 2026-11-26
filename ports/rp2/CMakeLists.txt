@@ -652,6 +652,34 @@ set_source_files_properties(
     COMPILE_OPTIONS "-Wno-error=array-bounds;-Wno-error=unused-but-set-variable"
 )
 
+if(TARGET micropy_lib_mbedtls)
+    get_target_property(MICROPY_MBEDTLS_SOURCES micropy_lib_mbedtls INTERFACE_SOURCES)
+    if(MICROPY_MBEDTLS_SOURCES)
+        set_source_files_properties(
+            ${MICROPY_MBEDTLS_SOURCES}
+            PROPERTIES
+            COMPILE_OPTIONS "-Wno-error=array-bounds"
+        )
+    endif()
+endif()
+
+if(MICROPY_HW_USB_RESET_INTERFACE)
+    list(APPEND PICO_SDK_COMPONENTS
+        pico_usb_reset
+    )
+    if(NOT DEFINED PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF)
+        set(PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF 2)
+    endif()
+    list(APPEND MICROPY_DEF_BOARD
+        MICROPY_HW_USB_RESET_INTERFACE=1
+        PICO_ENABLE_USB_RESET_VIA_VENDOR_INTERFACE=1
+        PICO_ENABLE_USB_RESET_VIA_BAUD_RATE=0
+        PICO_USB_RESET_INCLUDE_DEFAULT_APP_DRIVER_CB=0
+        PICO_USB_RESET_SUPPORT_MS_OS_20_DESCRIPTOR=1
+        PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF=${PICO_USB_RESET_MS_OS_20_DESCRIPTOR_ITF}
+    )
+endif()
+
 target_compile_definitions(${MICROPY_TARGET} PRIVATE
     ${MICROPY_DEF_BOARD}
     "FFCONF_H=\"${MICROPY_OOFATFS_DIR}/ffconf.h\""

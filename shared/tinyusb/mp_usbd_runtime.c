@@ -158,9 +158,11 @@ const char *mp_usbd_runtime_string_cb(uint8_t index) {
     return NULL;
 }
 
+#if !(MICROPY_HW_USB_RESET_INTERFACE && PICO_USB_RESET_SUPPORT_MS_OS_20_DESCRIPTOR)
 bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_control_request_t const *request) {
     return false; // Currently no support for Vendor control transfers on the Python side
 }
+#endif
 
 // Generic "runtime device" TinyUSB class driver, delegates everything to Python callbacks
 
@@ -379,22 +381,36 @@ static bool runtime_dev_xfer_cb(uint8_t rhport, uint8_t ep_addr, xfer_result_t r
     return cb_res != MP_OBJ_NULL && mp_obj_is_true(cb_res);
 }
 
-static usbd_class_driver_t const _runtime_dev_driver =
-{
-    #if CFG_TUSB_DEBUG >= 2
-    .name = "runtime_dev",
+static usbd_class_driver_t const _usbd_app_drivers[] = {
+    #if MICROPY_HW_USB_RESET_INTERFACE
+    {
+        #if CFG_TUSB_DEBUG >= 2
+        .name = "RESET",
+        #endif
+        .init = usb_reset_interface_init,
+        .reset = usb_reset_interface_reset,
+        .open = usb_reset_interface_open,
+        .control_xfer_cb = usb_reset_interface_control_xfer_cb,
+        .xfer_cb = usb_reset_interface_xfer_cb,
+        .sof = NULL
+    },
     #endif
-    .init = runtime_dev_init,
-    .reset = runtime_dev_reset,
-    .open = runtime_dev_open,
-    .control_xfer_cb = runtime_dev_control_xfer_cb,
-    .xfer_cb = runtime_dev_xfer_cb,
-    .sof = NULL
+    {
+        #if CFG_TUSB_DEBUG >= 2
+        .name = "runtime_dev",
+        #endif
+        .init = runtime_dev_init,
+        .reset = runtime_dev_reset,
+        .open = runtime_dev_open,
+        .control_xfer_cb = runtime_dev_control_xfer_cb,
+        .xfer_cb = runtime_dev_xfer_cb,
+        .sof = NULL
+    },
 };
 
 usbd_class_driver_t const *usbd_app_driver_get_cb(uint8_t *driver_count) {
-    *driver_count = 1;
-    return &_runtime_dev_driver;
+    *driver_count = MP_ARRAY_SIZE(_usbd_app_drivers);
+    return _usbd_app_drivers;
 }
 
 

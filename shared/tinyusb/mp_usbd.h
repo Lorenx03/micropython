@@ -59,6 +59,9 @@
 #include "tusb.h"
 #include "device/dcd.h"
 #include "class/cdc/cdc_device.h"
+#if MICROPY_HW_USB_RESET_INTERFACE
+#include "pico/usb_reset.h"
+#endif
 #endif
 
 // Initialise TinyUSB device.
@@ -86,6 +89,7 @@ void mp_usbd_hex_str(char *out_str, const uint8_t *bytes, size_t bytes_len);
     (CFG_TUD_CDC ? (TUD_CDC_DESC_LEN) : 0) + \
     (CFG_TUD_MSC ? (TUD_MSC_DESC_LEN) : 0) + \
     (CFG_TUD_NCM ? (TUD_CDC_NCM_DESC_LEN) : 0) + \
+    (MICROPY_HW_USB_RESET_INTERFACE ? (TUD_RPI_RESET_DESC_LEN) : 0) + \
     TUD_CONFIG_DESC_LEN)
 
 // Built-in USB device and configuration descriptor values
