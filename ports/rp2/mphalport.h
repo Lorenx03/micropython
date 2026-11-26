@@ -33,7 +33,9 @@
 #include "pendsv.h"
 
 #define SYSTICK_MAX (0xffffff)
+#ifndef MICROPY_HW_USB_CDC_TX_TIMEOUT
 #define MICROPY_HW_USB_CDC_TX_TIMEOUT (500)
+#endif
 
 // Entering a critical section.
 #if MICROPY_PY_THREAD
